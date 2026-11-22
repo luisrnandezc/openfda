@@ -41,3 +41,42 @@ For another data directory, use `.\f --data "C:\path\to\recordings"`.
 
 On other operating systems, use `python tools/check_flights.py` with the same
 arguments.
+
+## Reporting tool: first implementation chunk
+
+The reporting foundation is separate from the existing inspection commands.
+HTML generation and `f report` are not implemented in this chunk.
+
+Edit the central `settings.json` to configure `gap_thresholds_seconds`.
+The initial values `[15, 30, 60]` are exploratory comparisons, not flight-exclusion
+or operational safety thresholds. Values must be finite positive numbers, in
+strictly increasing order. `schema_version` must stay at `1`. Unknown/missing
+keys, duplicate keys, and invalid values produce errors instead of silent defaults.
+Additional settings will be introduced as their features are implemented.
+
+`tools/report_settings.py` loads and validates the settings.
+`tools/report_gaps.py` computes each threshold's interval count, total long-interval
+time, percentage, and source-row locations. The calculation is:
+
+```text
+100 * sum(intervals strictly longer than threshold) / (last time - first time)
+```
+
+The whole qualifying interval is counted. This describes time within long sampling
+intervals, not the percentage of missing reports. Data rows are numbered from 1
+after the header. Missing/invalid timestamps are not bridged. Reversed timestamps
+or unknown times withhold the recording-level percentage; known adjacent intervals
+are still listed. Duplicate timestamps add zero elapsed time and are reported.
+Insufficient samples or a zero recording span have no percentage.
+
+Acceptance tests cover the agreed 180-second interval in a 600-second recording
+(30%), exact threshold boundaries, multiple thresholds, missing/reversed/duplicate
+timestamps, timezone offsets, and invalid settings. Run:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Next chunk: connect these calculations and field-quality findings to a recording
+report model, before adding the HTML renderer. Existing `f` command behavior is
+unchanged; it does not consume `settings.json` yet.

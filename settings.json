@@ -1,0 +1,4 @@
+{
+  "schema_version": 1,
+  "gap_thresholds_seconds": [15, 30, 60]
+}
