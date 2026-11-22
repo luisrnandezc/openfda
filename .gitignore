@@ -1,0 +1,11 @@
+# Local recordings, datasets, and generated analysis results.
+/data/
+/real-flights-data/
+/results/
+
+# Python inspection utilities.
+__pycache__/
+
+# Private documentation.
+/docs/
+/references/
