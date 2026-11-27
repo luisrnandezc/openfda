@@ -77,6 +77,41 @@ timestamps, timezone offsets, and invalid settings. Run:
 python -m unittest discover -s tests -v
 ```
 
-Next chunk: connect these calculations and field-quality findings to a recording
-report model, before adding the HTML renderer. Existing `f` command behavior is
-unchanged; it does not consume `settings.json` yet.
+## Reporting tool: recording-quality data
+
+`tools/recording_report.py` provides `build_recording_report(path, settings=None)`.
+It reads one CSV independently of KML, using the inspected FR24 header/profile.
+When settings are omitted, it loads the central `settings.json`. It returns a
+JSON-serializable dictionary without writing files:
+
+- Source file identity, effective settings, implementation hashes, and explicit
+  field interpretations: barometric altitude, ground speed, and true-north track.
+- Every original record, raw fields, physical CSV line locations, and parsed
+  values in metres, metres/second, degrees, and UTC. Data-row numbers start at 1
+  after the header; multiline records retain their physical line range.
+- Per-field missing, invalid, valid, and zero counts and percentages. The
+  denominator is all data records. Missing/invalid/valid are disjoint; zeros are
+  a subset of valid numeric values. Non-numeric fields have no zero metric.
+  Syntactic validity does not establish measurement accuracy or analytical fitness.
+- Gap metrics and structured findings with codes, source rows, explanations,
+  supporting values, and analytical consequences. A long interval is listed once
+  as a finding even if it exceeds several configured thresholds.
+
+Each field is checked independently. Bad position data does not discard valid
+altitude or time. Records with the wrong column count are preserved, but their
+normalized values are withheld. Empty records are retained and diagnosed; malformed
+CSV quoting or an unsupported header raises an error instead of guessing.
+
+Both `Timestamp` and `UTC` must be valid and agree before a sample supplies timing.
+There is no fallback or bridging over missing/conflicting times. Zero altitude
+is retained with `altitude_usable=false` and a review finding; this is the proposed
+conservative policy, not a confirmed explanation of the value. Zero ground speed
+is informational. Track 360 normalizes to 0 with a traceable informational finding.
+Negative barometric altitudes are not rejected solely for being negative.
+
+This builder supports only the inspected CSV profile; its field meanings and units
+must not be assumed for unrelated CSVs. Airport context, interpolation, flight
+exclusion, and safety judgments are not applied.
+
+Next chunk: connect this data to the CLI and HTML renderer. Existing `f` command
+behavior is unchanged; the new builder uses settings, but the old inspectors do not.
