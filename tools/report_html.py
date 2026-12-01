@@ -107,7 +107,7 @@ def render_recording_html(report):
     # Scalars are escaped; HTML fragments above contain escaped source values.
     # substitute() fails on missing placeholders instead of silently omitting them.
     return template.substitute(
-        source_name=_text(source["file"]), css=css, cards=cards,
+        source_name=_text(source["file"]), stylesheet=f"<style>{css}</style>", cards=cards,
         start_utc=_text(start), end_utc=_text(end),
         span_seconds=_number(gaps["recording_span_seconds"]),
         source_bytes=f"{source['bytes']:,}", quality_table=quality,
