@@ -1,4 +1,4 @@
-"""Short entry point for the existing read-only FR24 inspection tools."""
+"""Dispatch short inspection and recording-report commands."""
 
 import argparse
 import hashlib
@@ -7,8 +7,8 @@ from pathlib import Path
 import platform
 import sys
 
-import inspect_fr24_csv
-import inspect_fr24_kml
+from tools import inspect_fr24_csv, inspect_fr24_kml
+from tools.report_command import main as report_main
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,16 +34,17 @@ def summary(files):
     print("Max gap = longest observed sample interval, not proven missing-data duration.")
 
 
-def main():
+def inspection_main(argv=None):
+    """Run the original CSV/KML inspection commands."""
     parser = argparse.ArgumentParser(
         description="Inspect FR24 recordings. Defaults to a CSV/KML comparison summary.",
-        epilog=r"Examples: .\f | .\f 3 | .\f csv | .\f kml | .\f --save")
+        epilog=r"Examples: .\f | .\f 3 | .\f csv | .\f kml | .\f --save | .\f report [3]")
     parser.add_argument("target", nargs="?", default="summary",
                         help="summary, csv, kml, or recording number (e.g. 3)")
     parser.add_argument("--save", action="store_true", help="also save JSON under data/reports")
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "real-flights-data",
                         help="alternative source directory")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     mode = "kml" if args.target == "kml" else "csv"
     if args.target not in {"summary", "csv", "kml"} and not args.target.isdecimal():
         parser.error("Use summary, csv, kml, or a recording number")
@@ -87,5 +88,13 @@ def main():
         print(f"Saved: {destination}", file=sys.stderr)
 
 
+def main(argv=None):
+    """Route report commands separately while preserving inspection arguments."""
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv and argv[0] == "report":
+        return report_main(argv[1:])
+    return inspection_main(argv)
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -20,6 +20,9 @@ Place matching files such as `Vuelo1.csv` and `Vuelo1.kml` in
 | `.\f --save` | Show the summary and save `data/reports/csv-inspection.json`. |
 | `.\f 3 --save` | Check recording 3 and save `data/reports/csv-inspection-Vuelo3.json`. |
 | `.\f kml --save` | Show and save the KML audit as `data/reports/kml-inspection.json`. |
+| `.\f report 3` | Generate `data/reports/Vuelo3.html` and `Vuelo3.json`. |
+| `.\f report` | Generate one HTML/JSON pair for every top-level CSV. |
+| `.\f report --help` | Show quality-report options. |
 | `.\f --help` | Show command options. |
 
 Saved reports are replaced when the same command is saved again. Original
@@ -39,13 +42,15 @@ The launcher works from any PowerShell terminal when called with its path. Its
 default data directory is relative to the project, not the terminal's directory.
 For another data directory, use `.\f --data "C:\path\to\recordings"`.
 
-On other operating systems, use `python tools/check_flights.py` with the same
-arguments.
+On other operating systems, use `python f.py` or `python -m tools.check_flights`
+from the project root with the same arguments. `f.cmd` calls the root `f.py`
+entry point so package imports work even when the launcher is called from another
+directory. Relative option paths are resolved from the terminal's current directory.
 
 ## Reporting tool: first implementation chunk
 
-The reporting foundation is separate from the existing inspection commands.
-HTML generation and `f report` are not implemented in this chunk.
+The reporting foundation is separate from the original inspection commands.
+Quality-report generation uses it through `f report` (see below).
 
 Edit the central `settings.json` to configure `gap_thresholds_seconds`.
 The initial values `[15, 30, 60]` are exploratory comparisons, not flight-exclusion
@@ -156,5 +161,36 @@ Run this in a Python session, then open the resulting HTML in a browser. Preview
 files remain in the ignored results directory. Synthetic tests cover escaping,
 source links, metrics, absent timing, empty reports, and deterministic rendering.
 
-Next chunk: CLI integration and writing report files. Existing `f` commands remain
-unchanged; `f report`, batch indexes, and timeline charts are not implemented yet.
+## Generating recording-quality reports
+
+```powershell
+.\f report 3
+.\f report
+```
+
+Reports are saved automatically; `--save` is only needed by the older inspection
+commands. Quality reports use CSV alone and do not require a matching KML. Output
+files use the source filename stem, for example `Vuelo3.html` and `Vuelo3.json`.
+Open the HTML in a browser. Re-running a command replaces its matching output
+files; it does not clear other reports or change recordings. The JSON and HTML
+are generated from the same report data. JSON includes original sample values;
+all default outputs remain under the ignored `data/reports/` directory.
+
+`settings.json` at the project root is the default configuration. Optional paths:
+
+```powershell
+.\f report 3 --settings settings.json
+.\f report --data "C:\path\to\recordings" --output data/reports
+```
+
+Configuration is validated once per run. A batch selects only top-level `.csv`
+files, in filename order. The command prints each completed output path and stops
+with a nonzero exit status on the first error, keeping completed reports. A pair
+of output writes is not transactional: an output-directory/write failure can
+leave one file written. Invalid input or rendering errors are detected before
+either output is written for that recording.
+
+The CLI is in `tools/report_command.py`; selection and file writing are in
+`tools/report_files.py`. These delegate analysis and rendering to the existing
+modules. Original inspection commands retain their previous behavior and do not
+use the quality-report settings. Batch index pages and charts remain future chunks.

@@ -1,3 +1,3 @@
 @echo off
-python "%~dp0tools\check_flights.py" %*
+python "%~dp0f.py" %*
 exit /b %errorlevel%
