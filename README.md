@@ -113,5 +113,48 @@ This builder supports only the inspected CSV profile; its field meanings and uni
 must not be assumed for unrelated CSVs. Airport context, interpolation, flight
 exclusion, and safety judgments are not applied.
 
-Next chunk: connect this data to the CLI and HTML renderer. Existing `f` command
-behavior is unchanged; the new builder uses settings, but the old inspectors do not.
+## Reporting tool: HTML renderer
+
+`tools/report_html.py` provides `render_recording_html(report)`. It accepts the
+dictionary produced by the recording report builder and returns a complete HTML
+string. It does not read flight data, change metrics, mutate the report, or write
+files. Edit the page layout in `templates/recording-report.html` and styles in
+`static/css/recording-report.css`. The renderer reads both at generation time,
+substitutes formatted/escaped content using Python's standard-library
+`string.Template`, and embeds the CSS to keep each report self-contained.
+Repeated table rows and finding fragments are formatted by the renderer.
+Template placeholders use `${name}`; missing placeholders raise errors. Source
+text is escaped by the renderer before substitution. Both asset hashes are
+included in provenance. Regenerate a report to apply layout or style changes.
+There are no scripts, external fonts, or network resources.
+
+The page includes an overview, field-quality table, per-threshold gap metrics,
+detailed findings, referenced raw source records, effective settings, assumptions,
+and source/implementation hashes. Finding row links lead to original values and
+physical CSV line locations. Supporting evidence can be expanded using native
+HTML details controls. Source-derived text is escaped before insertion into HTML.
+
+Unavailable gap percentages show their reason instead of zero. Threshold rows
+are independent and must not be summed. Labels distinguish informational findings
+from findings requiring review; neither is an operational safety classification.
+No overall score or automatic acceptance/rejection is presented.
+
+For a manual preview from the project root (developer-level API, before CLI integration):
+
+```python
+from pathlib import Path
+from tools.recording_report import build_recording_report
+from tools.report_html import render_recording_html
+
+report = build_recording_report("data/real-flights-data/Vuelo2.csv")
+output = Path("data/reports/preview/Vuelo2.html")
+output.parent.mkdir(parents=True, exist_ok=True)
+output.write_text(render_recording_html(report), encoding="utf-8")
+```
+
+Run this in a Python session, then open the resulting HTML in a browser. Preview
+files remain in the ignored results directory. Synthetic tests cover escaping,
+source links, metrics, absent timing, empty reports, and deterministic rendering.
+
+Next chunk: CLI integration and writing report files. Existing `f` commands remain
+unchanged; `f report`, batch indexes, and timeline charts are not implemented yet.

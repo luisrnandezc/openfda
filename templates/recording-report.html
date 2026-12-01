@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${source_name} — recording quality</title>
+  <style>${css}</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">OPENFDA · RECORDING QUALITY</div>
+    <h1>${source_name}</h1>
+    <p class="muted">Source-data limitations for retrospective review. No overall score or automatic exclusion.</p>
+  </header>
+  <nav aria-label="Report sections">
+    <a href="#overview">Overview</a>
+    <a href="#fields">Fields</a>
+    <a href="#gaps">Sampling gaps</a>
+    <a href="#findings">Findings</a>
+    <a href="#provenance">Provenance</a>
+  </nav>
+  <div class="cards">${cards}</div>
+  <section id="overview">
+    <h2>Recording overview</h2>
+    <dl>
+      <dt>First sample (UTC)</dt><dd>${start_utc}</dd>
+      <dt>Last sample (UTC)</dt><dd>${end_utc}</dd>
+      <dt>Recording span</dt><dd>${span_seconds} seconds</dd>
+      <dt>Source size</dt><dd>${source_bytes} bytes</dd>
+    </dl>
+    <p>Endpoints follow source order. Recording coverage does not establish full-flight coverage.</p>
+    <p class="notice">Barometric altitude has an unresolved vertical reference. Zero-altitude values require review; ground stops and airport context have not been assessed. Findings do not establish unsafe operation.</p>
+  </section>
+  <section id="fields">
+    <h2>Field completeness and validity</h2>
+    ${quality_table}
+    <p>Missing, invalid, and valid counts are disjoint. Zeros are included in valid numeric values and are not blanks.
+    Valid means syntactically valid; it does not establish accuracy or usability for every calculation.</p>
+  </section>
+  <section id="gaps">
+    <h2>Sampling gaps</h2>
+    ${gap_note}
+    ${gap_table}
+    <p><strong>Calculation:</strong> 100 × sum of whole intervals strictly longer than the threshold ÷ recording span.</p>
+    <p>This measures time within long sampling intervals, not the percentage of missing reports. Thresholds are exploratory, not acceptance limits. No interpolation is performed.</p>
+  </section>
+  <section id="findings">
+    <h2>Detailed findings</h2>
+    ${finding_table}
+  </section>
+  <section id="source-rows">
+    <h2>Referenced source records</h2>
+    <p>Data rows start at 1 after the header; CSV line numbers also account for multiline records.</p>
+    ${source_records}
+  </section>
+  <section id="provenance">
+    <h2>Settings, assumptions, and provenance</h2>
+    <h3>Effective settings</h3>
+    <pre>${effective_settings}</pre>
+    <h3>Source interpretation</h3>
+    <pre>${interpretation}</pre>
+    <details>
+      <summary>Source identity and implementation hashes</summary>
+      <pre>${provenance}</pre>
+    </details>
+  </section>
+  <footer>Self-contained HTML · No scripts or external resources · Display percentages rounded to two decimals; values below 0.01% are labeled accordingly.</footer>
+</main>
+</body>
+</html>
