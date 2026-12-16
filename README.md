@@ -194,3 +194,51 @@ The CLI is in `tools/report_command.py`; selection and file writing are in
 `tools/report_files.py`. These delegate analysis and rendering to the existing
 modules. Original inspection commands retain their previous behavior and do not
 use the quality-report settings. Batch index pages and charts remain future chunks.
+
+## Level-flight segmentation: first implementation
+
+The `segmentation` package works with immutable `Sample` dataclasses, independently
+of CSV readers and report generation. Each sample retains its one-based original
+data-row number, timezone-aware timestamp, altitude in feet, and optional
+`break_before` marker. Altitudes must use a consistent vertical reference.
+
+`detect_level_segments(samples)` returns immutable `Segment` objects with endpoint
+samples, sample count, elapsed duration, median altitude, and altitude extrema.
+The accepted criterion is at least 30 elapsed seconds with every altitude within
+plus or minus 100 feet of the segment's median. Both boundaries are inclusive.
+The median weights observations equally, not by the time between them.
+
+Selection follows source order: choose the earliest qualifying start, then the
+longest qualifying interval beginning there. Resume at the next sample after its
+endpoint. This deterministic policy does not maximize total level-flight time.
+A failed median check does not end the search because later samples can change
+the median. A range greater than 200 feet safely ends extension of that start:
+the range cannot shrink and no median could satisfy the criterion.
+
+Missing/non-finite altitudes and missing/timezone-naive timestamps end a block
+and are excluded. Duplicate or reversed times and explicit break markers start
+a new block at the affected usable sample. Data is never sorted or interpolated.
+The caller must supply airborne observations and mark known gaps/repositionings;
+the detector does not infer ground state or impose a sampling-gap threshold.
+Removing ground samples must not silently join separate airborne runs.
+
+For example, after preparing one continuous airborne block:
+
+```python
+from segmentation import Sample, detect_level_segments
+
+samples = [
+    Sample(source_row=row_number, timestamp=timestamp, altitude_ft=altitude)
+    for row_number, timestamp, altitude in prepared_observations
+]
+segments = detect_level_segments(samples)
+```
+
+Samples outside selected intervals remain unclassified. Slow climbs/descents can
+qualify under this initial rule; no trend condition is applied. Original CSVs
+remain unchanged. There is no segmentation CLI or CSV adapter yet.
+
+Acceptance tests cover exact duration/altitude boundaries, median shifts,
+overlapping candidates, multiple segments, invalid data, continuity breaks,
+irregular sampling, timezone offsets, and input immutability. Run them with the
+same `python -m unittest discover -s tests -v` command used above.
